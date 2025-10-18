@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="hy">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>BitBeast — Tap Miner (Demo)</title>
+  <meta name="description" content="BitBeast tap-mining demo — Telegram mini-app ready layout with referral, Google Sheets tasks integration and localStorage user data."/>
+  <style>
+    :root{
+      --bg1: #0f0f10;
+      --bg2: #1f1208;
+      --accent: #f19e36;
+      --gold1: #ffd366;
+      --gold2: #ffb400;
+      --muted: #bdbdbd;
+      --card: #141414;
+      --glass: rgba(255,255,255,0.03);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:#eee;}
+    .app {
+      max-width:1100px;margin:28px auto;padding:24px;border-radius:18px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.04));
+      box-shadow: 0 6px 30px rgba(0,0,0,0.6);
+      display:grid;grid-template-columns: 1fr 360px;gap:20px;
+    }
+    header{display:flex;align-items:center;gap:14px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.03);}
+    .brand{display:flex;align-items:center;gap:12px}
+    .brand svg{width:64px;height:64px}
+    .brand h1{margin:0;font-size:20px;letter-spacing:0.6px}
+    .brand p{margin:0;font-size:12px;color:var(--muted)}
+    main{padding:18px}
+    .coin-area{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(0,0,0,0.02));border-radius:12px}
+    .coin-btn{width:210px;height:210px;border-radius:50%;background:radial-gradient(circle at 30% 30%, #ffd76a, #ffb800 60%, #b36900 100%);display:flex;align-items:center;justify-content:center;box-shadow: 0 10px 30px rgba(0,0,0,0.6), inset 0 6px 20px rgba(255,255,255,0.06);cursor:pointer;user-select:none;transition:transform .12s ease}
+    .coin-btn:active{transform:scale(.97)}
+    .coin-inner{width:160px;height:160px;border-radius:50%;background:linear-gradient(180deg,#fff0,#00000011);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:48px;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,0.5)}
+    .stats{display:flex;gap:12px;margin-top:12px;}
+    .stat{padding:10px 12px;border-radius:10px;background:var(--glass);min-width:110px;text-align:center}
+    .stat small{display:block;color:var(--muted);font-size:12px}
+    .tasks{margin-top:18px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(0,0,0,0.02));padding:12px;border-radius:12px}
+    .task{display:flex;gap:12px;align-items:center;padding:10px;border-radius:8px;margin-bottom:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(0,0,0,0.02))}
+    .task img{width:56px;height:56px;border-radius:8px;object-fit:cover}
+    .task h4{margin:0;font-size:14px}
+    .task p{margin:6px 0 0;color:var(--muted);font-size:12px}
+    .task button{margin-left:auto;background:linear-gradient(180deg,var(--gold1),var(--gold2));border:none;padding:8px 12px;border-radius:8px;font-weight:700;cursor:pointer}
+    .right {padding:18px;display:flex;flex-direction:column;gap:14px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.04));padding:14px;border-radius:12px}
+    .link {color:var(--accent);text-decoration:none}
+    .small-muted{font-size:12px;color:var(--muted)}
+    footer{margin-top:14px;font-size:12px;color:var(--muted);text-align:center}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    .controls button{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);padding:8px 10px;border-radius:8px;cursor:pointer}
+    .leader{display:flex;flex-direction:column;gap:8px}
+    .leader .row{display:flex;justify-content:space-between}
+    .badge{padding:6px 8px;border-radius:8px;background:rgba(0,0,0,0.25);font-weight:700}
+    .ref-box{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    input.copy-box{background:transparent;border:1px dashed rgba(255,255,255,0.06);padding:8px;border-radius:8px;color:var(--muted);width:100%}
+    .small-btn{padding:6px 8px;border-radius:8px;border:none;background:linear-gradient(180deg,var(--gold1),var(--gold2));cursor:pointer}
+    @media (max-width:980px){
+      .app{grid-template-columns: 1fr; padding:14px}
+      .brand h1{font-size:16px}
+    }
+  </style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="BitBeast tap miner demo">
+    <div>
+      <header>
+        <div class="brand">
+          <!-- APP ICON SVG (dark gradient background, metallic text) -->
+          <svg viewBox="0 0 100 100" role="img" aria-label="BitBeast app icon">
+            <defs>
+              <linearGradient id="g1" x1="0" x2="1">
+                <stop offset="0" stop-color="#1a0a03"/>
+                <stop offset="1" stop-color="#2a0f04"/>
+              </linearGradient>
+              <radialGradient id="gold" cx="30%" cy="30%">
+                <stop offset="0" stop-color="#fff8d6"/>
+                <stop offset="0.45" stop-color="#ffd76a"/>
+                <stop offset="1" stop-color="#ffb400"/>
+              </radialGradient>
+            </defs>
+            <rect width="100" height="100" rx="18" fill="url(#g1)"/>
+            <circle cx="34" cy="36" r="24" fill="url(#gold)" stroke="#ffd76a" stroke-width="2"/>
+            <text x="46" y="58" font-family="Inter,Arial" font-weight="800" font-size="28" fill="#ffd76a">BB</text>
+          </svg>
+          <div>
+            <h1>BitBeast</h1>
+            <p>Tap miner • Referral • Tasks</p>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <section class="coin-area card" aria-label="Mining area">
+          <!-- COIN SVG BUTTON -->
+          <div id="coinBtn" class="coin-btn" title="Tap to mine!">
+            <div class="coin-inner" id="coinInner">🪙</div>
+          </div>
+
+          <div class="stats" aria-hidden="false">
+            <div class="stat">
+              <small>Coins</small>
+              <div id="coins" style="font-weight:800;font-size:18px">0</div>
+            </div>
+            <div class="stat">
+              <small>Energy</small>
+              <div id="energy" style="font-weight:800;font-size:18px">100%</div>
+            </div>
+            <div class="stat">
+              <small>Boost</small>
+              <div id="boost" style="font-weight:800;font-size:18px">x1</div>
+            </div>
+          </div>
+
+          <div class="tasks card" id="tasksCard">
+            <h3 style="margin:6px 0 12px">Available Tasks</h3>
+            <div id="tasksList">
+              <div class="small-muted">Loading tasks…</div>
+            </div>
+            <div style="margin-top:8px" class="small-muted">Tasks are fetched from a Google Sheet so you can update them online without changing code.</div>
+          </div>
+
+          <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+            <button id="resetBtn" class="controls small-btn">Reset Progress</button>
+            <button id="exportBtn" class="controls small-btn">Export Save</button>
+            <button id="importBtn" class="controls small-btn">Import Save</button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <aside class="right">
+      <div class="card">
+        <h3 style="margin:0 0 8px">Your Profile</h3>
+        <div style="display:flex;gap:12px;align-items:center">
+          <!-- small coin SVG -->
+          <svg width="56" height="56" viewBox="0 0 100 100" aria-hidden="true">
+            <defs>
+              <radialGradient id="gcoin">
+                <stop offset="0" stop-color="#fff7d9"/>
+                <stop offset="1" stop-color="#ffb400"/>
+              </radialGradient>
+            </defs>
+            <circle cx="50" cy="50" r="46" fill="url(#gcoin)"/>
+            <text x="50" y="58" font-size="34" font-weight="700" text-anchor="middle" fill="#6b3e00">B</text>
+          </svg>
+
+          <div style="flex:1">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <div id="displayName" style="font-weight:800">Player</div>
+                <div class="small-muted" id="userId">ID: -</div>
+              </div>
+              <div class="badge" id="refCount">Ref: 0</div>
+            </div>
+
+            <div style="margin-top:8px" class="small-muted">Referral link (share):</div>
+            <div class="ref-box" style="margin-top:8px">
+              <input id="refLink" class="copy-box" readonly />
+              <button id="copyBtn" class="small-btn">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4 style="margin:0 0 8px">Leaderboard (local)</h4>
+        <div id="leaderboard" class="leader">
+          <div class="small-muted">Loading...</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4 style="margin:0 0 8px">Admin / Config</h4>
+        <div class="small-muted">Google Sheet ID (for tasks):</div>
+        <input id="sheetId" placeholder="Enter Google Sheet ID here" class="copy-box" />
+        <div class="small-muted" style="margin-top:8px">Notes:</div>
+        <ul class="small-muted" style="padding-left:18px">
+          <li>Publish your sheet to web and set it to Anyone with link.</li>
+          <li>Use the <code>Fetch Tasks</code> button to reload tasks from sheet.</li>
+        </ul>
+        <div style="margin-top:8px;display:flex;gap:8px">
+          <button id="fetchTasksBtn" class="small-btn">Fetch Tasks</button>
+          <button id="clearTasksBtn" class="controls small-btn">Clear Cached Tasks</button>
+        </div>
+      </div>
+
+      <footer>
+        <div class="small-muted">Built for BitBeast — demo only. For production, connect a backend (Firebase / Node.js + DB) to store user state & secure referrals.</div>
+      </footer>
+    </aside>
+  </div>
+
+  <script>
+    /*****************************************************************
+     * BitBeast — Single-file demo app
+     * - Tap to get coins
+     * - Tasks come from Google Sheets (config below)
+     * - Referral via URL param ?start=REFID
+     * - LocalStorage used for user state (for demo); swap with backend later
+     *****************************************************************/
+
+    /* ----------------------- Configuration ------------------------ */
+    // If you want to use a public Google Sheet:
+    // 1) Create a sheet with columns: id, title, description, link, reward, icon, active
+    // 2) Publish it (File → Publish to the web) and copy the Sheet ID from the URL:
+    //    https://docs.google.com/spreadsheets/d/<SHEET_ID>/edit
+    // 3) Paste the ID into the input in the 'Admin / Config' panel above, then "Fetch Tasks".
+    //
+    // The fetch code expects the published sheet endpoint:
+    // https://docs.google.com/spreadsheets/d/<SHEET_ID>/gviz/tq?tqx=out:json
+    // We parse the returned JS-like JSON to extract rows.
+    const DEFAULT_SHEET_ID = ""; // <-- paste your sheet id here OR use the admin input
+
+    // Game parameters - tweak these as desired
+    const COINS_PER_TAP = 10;
+    const ENERGY_MAX = 100;
+    const ENERGY_COST_PER_TAP = 1;
+    const ENERGY_RECHARGE_MS = 30000; // every 30s +1 energy
+    const REFERRAL_NEW_USER_BONUS = 500; // given to referred user at first load
+    const REFERRAL_REFERRER_BONUS = 250; // given to referrer when referred user registers
+    /* ------------------------------------------------------------ */
+
+    // Utilities
+    const q = (sel, root=document) => root.querySelector(sel);
+    const qa = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+    const uid = () => ('u'+Math.random().toString(36).slice(2,10)); // simple client id
+
+    // Localstorage keys
+    const STORAGE_KEY = 'bitbeast_v1_save';
+    const TASKS_CACHE_KEY = 'bitbeast_tasks_cache';
+
+    // App state
+    let state = {
+      userId: null,
+      displayName: null,
+      coins: 0,
+      energy: ENERGY_MAX,
+      boost: 1,
+      referrals: [],
+      referredBy: null,
+      completedTasks: {}, // {taskId: timestamp}
+      createdAt: null
+    };
+
+    // Helpers: save/load
+    function saveState(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+    }
+    function loadState(){
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        try{
+          state = Object.assign(state, JSON.parse(raw));
+        }catch(e){ console.warn('Failed parsing save', e); }
+      } else {
+        // new user - create id and random displayName
+        state.userId = uid();
+        state.displayName = 'Beast'+Math.floor(Math.random()*999);
+        state.createdAt = Date.now();
+      }
+      // ensure arrays/objects valid
+      state.referrals = state.referrals || [];
+      state.completedTasks = state.completedTasks || {};
+    }
+
+    // On first load, parse referral param ?start=REFID
+    function handleReferralFromURL(){
+      const params = new URLSearchParams(location.search);
+      const ref = params.get('start');
+      if(ref && ref !== state.userId){
+        // If user was not previously referred
+        if(!state.referredBy){
+          state.referredBy = ref;
+          // Reward the referred user immediately
+          state.coins += REFERRAL_NEW_USER_BONUS;
+          // Save a note so referrer can be rewarded when we sync (demo: we add localStorage marker)
+          // In production: call backend to credit both referrer & referee
+          // Here: we'll locally store the fact we were referred and when we later find the referrer locally we credit them.
+        }
+      }
+    }
+
+    // Render UI functions
+    function renderAll(){
+      q('#coins').textContent = Math.floor(state.coins);
+      q('#energy').textContent = Math.max(0, Math.floor(state.energy)) + '%';
+      q('#boost').textContent = 'x' + state.boost;
+      q('#displayName').textContent = state.displayName || 'Player';
+      q('#userId').textContent = 'ID: ' + (state.userId || '-');
+      q('#refCount').textContent = 'Ref: ' + (state.referrals.length || 0);
+      q('#refLink').value = generateRefLink();
+      renderLeaderboard();
+      renderTasksUI(); // to update claim buttons
+    }
+
+    function renderLeaderboard(){
+      // Simple local leaderboard using saved states in localStorage (demo)
+      // We'll search all localStorage keys (not ideal for prod)
+      const rows = [];
+      for(let i=0;i<localStorage.length;i++){
+        const k = localStorage.key(i);
+        if(k && k.startsWith('bitbeast_v1_save')){
+          try{
+            const s = JSON.parse(localStorage.getItem(k));
+            rows.push({id: s.userId, name: s.displayName, coins: s.coins || 0});
+          }catch(e){}
+        }
+      }
+      // include current (if not already)
+      if(!rows.some(r=>r.id===state.userId)) rows.push({id: state.userId, name: state.displayName, coins: state.coins});
+      rows.sort((a,b)=>b.coins-a.coins);
+      const container = q('#leaderboard');
+      container.innerHTML = '';
+      rows.slice(0,6).forEach((r, idx) => {
+        const el = document.createElement('div');
+        el.className = 'row';
+        el.innerHTML = `<div style="font-weight:700">${idx+1}. ${r.name}</div><div>${Math.floor(r.coins)}</div>`;
+        container.appendChild(el);
+      });
+    }
+
+    function generateRefLink(){
+      const base = location.origin + location.pathname;
+      return `${base}?start=${state.userId}`;
+    }
+
+    // Tap handling
+    const coinBtn = q('#coinBtn');
+    coinBtn.addEventListener('click', onTap);
+
+    function onTap(){
+      if(state.energy < ENERGY_COST_PER_TAP) {
+        // no energy
+        flashMessage('No energy — wait a bit to recharge or buy a boost!');
+        return;
+      }
+      // coins gained per tap = COINS_PER_TAP * boost
+      const gained = COINS_PER_TAP * state.boost;
+      state.coins += gained;
+      state.energy = Math.max(0, state.energy - ENERGY_COST_PER_TAP);
+      // animate small effect
+      pulseCoin();
+      saveState();
+    }
+
+    function pulseCoin(){
+      coinBtn.animate([{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'scale(1)'}], {duration:220, easing:'ease-out'});
+    }
+
+    // Energy recharge timer
+    setInterval(()=>{
+      if(state.energy < ENERGY_MAX){
+        state.energy = Math.min(ENERGY_MAX, state.energy + 1);
+        saveState();
+      }
+    }, ENERGY_RECHARGE_MS);
+
+    // Flash message (temporary small notification)
+    function flashMessage(text){
+      const el = document.createElement('div');
+      el.textContent = text;
+      el.style.position = 'fixed';
+      el.style.left = '50%';
+      el.style.bottom = '24px';
+      el.style.transform = 'translateX(-50%)';
+      el.style.background = 'rgba(0,0,0,0.6)';
+      el.style.padding = '12px 18px';
+      el.style.borderRadius = '10px';
+      el.style.zIndex = 9999;
+      document.body.appendChild(el);
+      setTimeout(()=>el.animate([{opacity:1},{opacity:0}], {duration:700}).onfinish = ()=> el.remove(), 1200);
+    }
+
+    // Tasks: fetch from Google Sheet published JSON
+    async function fetchTasksFromSheet(sheetId){
+      if(!sheetId) {
+        flashMessage('No Sheet ID provided');
+        return [];
+      }
+      try{
+        const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json`;
+        const r = await fetch(url);
+        const txt = await r.text();
+        // The returned string is like: /*O_o*/\ngoogle.visualization.Query.setResponse({...});
+        const jsonStr = txt.substring(txt.indexOf('{'), txt.lastIndexOf('}')+1);
+        const data = JSON.parse(jsonStr);
+        const cols = data.table.cols.map(c => (c.label || c.id || '').toString().toLowerCase());
+        const rows = data.table.rows.map(row => {
+          const obj = {};
+          row.c.forEach((cell, i) => {
+            obj[cols[i] || ('c'+i)] = cell ? cell.v : '';
+          });
+          return obj;
+        });
+        // Cache tasks
+        localStorage.setItem(TASKS_CACHE_KEY, JSON.stringify({fetchedAt: Date.now(), rows}));
+        return rows;
+      }catch(e){
+        console.error('Failed fetch sheet', e);
+        flashMessage('Failed to fetch sheet');
+        // fallback to cached
+        const cached = localStorage.getItem(TASKS_CACHE_KEY);
+        if(cached) {
+          try {
+            const parsed = JSON.parse(cached);
+            return parsed.rows || [];
+          } catch(e){}
+        }
+        return [];
+      }
+    }
+
+    // Render tasks in UI
+    let TASKS = []; // in-memory tasks
+    async function loadTasks(sheetId){
+      const sid = sheetId || DEFAULT_SHEET_ID || q('#sheetId').value.trim();
+      if(!sid) {
+        // use demo tasks
+        TASKS = demoTasks();
+        renderTasksUI();
+        return;
+      }
+      TASKS = await fetchTasksFromSheet(sid);
+      // expected columns: id, title, description, link, reward, icon, active
+      renderTasksUI();
+    }
+
+    function demoTasks(){
+      return [
+        {id:'t1', title:'Follow our TikTok', description:'Follow BitBeast official TikTok', link:'https://tiktok.com', reward:'100', icon:'', active:'1'},
+        {id:'t2', title:'Watch short video', description:'Watch a promo video fully', link:'https://youtube.com', reward:'75', icon:'', active:'1'},
+        {id:'t3', title:'Join Telegram channel', description:'Join our Telegram channel', link:'https://t.me', reward:'150', icon:'', active:'1'}
+      ];
+    }
+
+    function renderTasksUI(){
+      const container = q('#tasksList');
+      container.innerHTML = '';
+      if(!TASKS || TASKS.length===0){
+        container.innerHTML = '<div class="small-muted">No tasks available</div>';
+        return;
+      }
+      TASKS.forEach(task => {
+        const active = String(task.active || '1') !== '0';
+        const id = task.id || (task.title||'').replace(/\s+/g,'_').toLowerCase();
+        const done = !!state.completedTasks[id];
+        const el = document.createElement('div');
+        el.className = 'task';
+        el.innerHTML = `
+          <img src="${task.icon || 'data:image/svg+xml;utf8,' + encodeURIComponent(defaultTaskSvg())}" alt="">
+          <div style="max-width:220px">
+            <h4>${task.title || 'Untitled'}</h4>
+            <p>${task.description || ''} <br><small class="small-muted">Reward: ${task.reward || '0'}</small></p>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-left:auto">
+            <a class="link" href="${task.link || '#'}" target="_blank" rel="noopener noreferrer">Open</a>
+            <button ${done ? 'disabled' : ''} data-taskid="${id}" style="opacity:${done?0.6:1}">${done ? 'Claimed' : 'Claim'}</button>
+          </div>
+        `;
+        container.appendChild(el);
+        el.querySelector('button').addEventListener('click', ()=> claimTask(id, task));
+      });
+    }
+
+    function defaultTaskSvg(){
+      return `<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'><rect width='64' height='64' rx='8' fill='#222'/><path d='M12 34h40v4H12z' fill='#ffd76a'/></svg>`;
+    }
+
+    function claimTask(id, task){
+      if(state.completedTasks[id]) {
+        flashMessage('Already claimed');
+        return;
+      }
+      // Simple model: trust user and award reward when they press Claim (for demo)
+      const reward = Number(task.reward) || 0;
+      state.coins += reward;
+      state.completedTasks[id] = Date.now();
+      saveState();
+      flashMessage(`+${reward} ${reward===1? 'coin':'coins'}`);
+      // if the user was referred, credit referrer locally (demo only)
+      if(state.referredBy){
+        // We will attempt to find referrer's local save and credit them (demo)
+        creditReferrerLocally(state.referredBy, REFERRAL_REFERRER_BONUS);
+        // clear referredBy so they don't double-credit
+        state.referredBy = null;
+      }
+    }
+
+    function creditReferrerLocally(referrerId, amount){
+      // iterate over localStorage and try to find a matching save (demo)
+      for(let i=0;i<localStorage.length;i++){
+        const k = localStorage.key(i);
+        const val = localStorage.getItem(k);
+        if(!val) continue;
+        try{
+          const s = JSON.parse(val);
+          if(s && s.userId === referrerId){
+            s.coins = (s.coins||0) + amount;
+            s.referrals = s.referrals || [];
+            s.referrals.push(state.userId);
+            // write back
+            localStorage.setItem(k, JSON.stringify(s));
+            flashMessage(`Referrer (${s.displayName}) awarded ${amount} coins (local demo)`);
+            return true;
+          }
+        }catch(e){}
+      }
+      // if not found locally, store pending referral (demo)
+      const pendingKey = `pending_ref_${referrerId}`;
+      const prev = JSON.parse(localStorage.getItem(pendingKey) || '[]');
+      prev.push({from: state.userId, when: Date.now(), amount});
+      localStorage.setItem(pendingKey, JSON.stringify(prev));
+      flashMessage('Referrer will be credited when they use the app (demo)');
+      return false;
+    }
+
+    // Admin buttons
+    q('#fetchTasksBtn').addEventListener('click', async ()=>{
+      const sid = q('#sheetId').value.trim();
+      await loadTasks(sid);
+      flashMessage('Tasks reloaded');
+    });
+    q('#clearTasksBtn').addEventListener('click', ()=>{
+      localStorage.removeItem(TASKS_CACHE_KEY);
+      TASKS = [];
+      renderTasksUI();
+      flashMessage('Cached tasks cleared');
+    });
+
+    // Export / Import save
+    q('#exportBtn').addEventListener('click', ()=>{
+      const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bitbeast_save_${state.userId}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+    q('#importBtn').addEventListener('click', ()=>{
+      const inp = document.createElement('input');
+      inp.type='file';
+      inp.accept='application/json';
+      inp.onchange = e => {
+        const file = e.target.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try{
+            const obj = JSON.parse(reader.result);
+            state = Object.assign(state, obj);
+            saveState();
+            flashMessage('Save imported');
+          }catch(e){flashMessage('Invalid file');}
+        };
+        reader.readAsText(file);
+      };
+      inp.click();
+    });
+
+    // Reset demo progress
+    q('#resetBtn').addEventListener('click', ()=>{
+      if(confirm('Reset your local progress? This cannot be undone.')){
+        localStorage.removeItem(STORAGE_KEY);
+        loadState();
+        saveState();
+        flashMessage('Progress reset');
+      }
+    });
+
+    // Copy referral link
+    q('#copyBtn').addEventListener('click', ()=>{
+      navigator.clipboard?.writeText(generateRefLink()).then(()=> flashMessage('Link copied'));
+    });
+
+    // Storage key uniqueness: use full key per user (to allow demo 'multiple users')
+    // For this simple demo, we keep one save under STORAGE_KEY. In production you'd keep server-side DB.
+    // On start:
+    (function init(){
+      loadState(); // loads existing or creates id/displayName
+      // make storage key unique for this user instance (demo)
+      // NOTE: to simulate multiple users stored locally, we write user-specific key too
+      const specificKey = STORAGE_KEY + '_' + state.userId;
+      if(!localStorage.getItem(specificKey)) {
+        // write initial
+        localStorage.setItem(specificKey, JSON.stringify(state));
+      }
+      // Also keep canonical key pointing to this user's save for ease
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      handleReferralFromURL();
+      loadTasks(DEFAULT_SHEET_ID).then(()=> {
+        // if sheet id present in admin input, use that
+        const adminSid = q('#sheetId').value.trim();
+        if(adminSid) loadTasks(adminSid);
+      });
+      renderAll();
+
+      // keep canonical key in sync when window unloads
+      window.addEventListener('beforeunload', () => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(STORAGE_KEY + '_' + state.userId, JSON.stringify(state));
+      });
+    })();
+
+    // Periodically save to storage
+    setInterval(()=> {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(STORAGE_KEY + '_' + state.userId, JSON.stringify(state));
+    }, 3500);
+
+    // Also expose a global helper for dev
+    window.BitBeast = {
+      getState: ()=> state,
+      setName: (n)=> { state.displayName = n; saveState(); },
+      addCoins: (n)=> { state.coins += n; saveState(); }
+    };
+
+    // Simple UI polish: clicking "Open" on task (external) will automatically enable "Claim" — we cannot verify externally, so Claim is manual in demo.
+    // In production: implement server-side verification (e.g., check Telegram join via Bot API, use TikTok/YouTube APIs for watch events, etc.)
+  </script>
+</body>
+</html>
+
